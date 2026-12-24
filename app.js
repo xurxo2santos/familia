@@ -63,7 +63,7 @@ let hijosT = [], prof = [], dmax = 1, ang = [], rad = [], filaT = [], orden = []
 function hojas() {
   hijosT = P.map(() => []); prof = P.map(() => 0);
   P.forEach((p, i) => { if (p.T >= 0) { hijosT[p.T].push(i); prof[i] = prof[p.T] + 1; } });
-  dmax = Math.max(...prof);
+  lazos(); dmax = Math.max(...nivel);
   // padre a un lado, madre al otro, y entre medias hermanos y parejas
   const ord = i => { const pa = (P[i].pa || []), h = hijosT[i], a = h.filter(k => P[k].id === pa[0]), b = h.filter(k => P[k].id === pa[1] && P[k].id !== pa[0]); return [a, h.filter(k => !a.includes(k) && !b.includes(k)), b]; };
   const peso = P.map(() => 1);
@@ -79,6 +79,23 @@ function hojas() {
   fila(0); filaT = arr(); orden.forEach((i, k) => filaT[i] = k);
 }
 const punto = (o, i, x, y, w, al = 1) => { o.x1[i] = o.x2[i] = x; o.y1[i] = o.y2[i] = y; o.a1[i] = o.a2[i] = o.b1[i] = o.b2[i] = 0; o.w[i] = w; o.al[i] = al; };
+// Familia: qué es cada persona de aquella de la que cuelga (T). 'p' padre o madre, 'h' hijo, 'c' pareja, 'm' hermano, 'f' otro pariente
+let LAZO = [], nivel = [];
+const PASO = { p: 1, h: 1, c: .42, m: .72, f: 1 };
+function lazos() {
+  const apes = p => p.n.slice(p.g.length).trim(), tiene = (l, id) => (l || []).includes(id);
+  LAZO = P.map(p => { if (p.T < 0) return ''; const t = P[p.T];
+    if (tiene(t.pa, p.id)) return 'p'; if (tiene(p.pa, t.id)) return 'h'; if (tiene(t.co, p.id) || tiene(p.co, t.id)) return 'c'; if (tiene(t.he, p.id) || tiene(p.he, t.id)) return 'm';
+    return (p.h || []).some(x => /casaron|se casó con/.test(x)) ? 'c' : apes(p) && apes(p) === apes(t) ? 'm' : 'f'; });
+  nivel = P.map(() => 0); P.forEach((p, i) => { if (p.T >= 0) nivel[i] = nivel[p.T] + PASO[LAZO[i]]; }); // el padre va siempre antes en la lista
+}
+const MUJER = /^(M\.ª|Izabel|Isabel|Ángeles|Raquel|Tere|Dolores|Matilde|Domingas|Lianor|Leonor|Lourdes|Clotilde|Esther|Concepción|Conceição|Inés|Maricarmen|Mercedes|Pilar|Luz|Carmen|Consuelo|Rocío)$/, HOMBRE = /^(Baptista|Bautista|Ventura)$/;
+function lazo(i) {
+  const p = P[i]; if (i === 0) return ''; if (p.m <= 2 && p.r) return p.r[0].toLowerCase() + p.r.slice(1);
+  const g = p.g.split(' ')[0], f = MUJER.test(g) || (/a$/.test(g) && !HOMBRE.test(g)), nadie = !/^[A-ZÁÉÍÓÚÑ]/.test(p.n);
+  const q = { p: nadie ? 'padre o madre' : f ? 'madre' : 'padre', h: nadie ? 'hijo o hija' : f ? 'hija' : 'hijo', c: 'pareja', m: nadie ? 'hermano o hermana' : f ? 'hermana' : 'hermano', f: 'familia' }[LAZO[i]];
+  return `${q} de ${P[p.T].g.replace(/ \(.*/, '')}`;
+}
 const directo = i => P[i].m !== undefined;
 const primario = i => directo(i) && P[i].m <= 2;
 
@@ -86,11 +103,11 @@ const HACER = {
   familia() {
     // círculo por generaciones, estirado hasta llenar la pantalla
     const o = nuevo(), arriba = movil ? 54 : 34, bajo = movil ? 100 : 66, mx = movil ? 16 : 60; let a = 0, b = 0, c = 0, d = 0;
-    for (let i = 0; i < N; i++) { const r = (prof[i] / dmax) ** .74, x = Math.cos(ang[i]) * r, y = Math.sin(ang[i]) * r; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
+    for (let i = 0; i < N; i++) { const r = (nivel[i] / dmax) ** .74, x = Math.cos(ang[i]) * r, y = Math.sin(ang[i]) * r; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
     const sx = (W - 2 * mx) / (b - a), sy = (H - arriba - bajo) / (d - c), S = Math.min(sy, sx * 1.6); elip = Math.min(sx, S * 1.45) / S;
     cx = W / 2 - S * elip * (a + b) / 2; cy = arriba + (H - arriba - bajo) / 2 - S * (c + d) / 2;
     for (let i = 0; i < N; i++) {
-      const r = S * (prof[i] / dmax) ** .74; rad[i] = r;
+      const r = S * (nivel[i] / dmax) ** .74; rad[i] = r;
       punto(o, i, cx + Math.cos(ang[i]) * r * elip, cy + Math.sin(ang[i]) * r, (i === 0 ? 13 : directo(i) ? P[i].m <= 2 ? 10 : 5.5 : 3.4) * (movil ? .8 : 1));
     }
     return o;
@@ -223,11 +240,13 @@ function enlaces(v, al, c) {
   for (let i = 1; i < N; i++) {
     if (v === 'tiempo' ? !(directo(i) && P[i].T >= 0) : v === 'arbol' ? !anc.has(i) : 0) continue;
     const h = camino && camino.has(i), on = grupo ? grupo.has(i) || lineas.has(i) : true;
-    const clave = `${P[i].c ?? 4}|${h ? 1 : 0}|${on ? 1 : 0}|${directo(i) ? 1 : 0}`; let l = capas.get(clave); if (!l) capas.set(clave, l = []); l.push(i);
+    const clave = `${P[i].c ?? 4}|${h ? 1 : 0}|${on ? 1 : 0}|${directo(i) ? 1 : 0}|${v === 'familia' ? LAZO[i] : ''}`; let l = capas.get(clave); if (!l) capas.set(clave, l = []); l.push(i);
   }
   for (const [k, l] of [...capas].sort((a, b) => +a[0].split('|')[1] - +b[0].split('|')[1])) {
-    const [co, h, on, di] = k.split('|').map(Number); ctx.beginPath(); l.forEach(dibujo);
-    ctx.globalAlpha = al * (on ? 1 : .25); ctx.strokeStyle = h ? C.ink : di || v !== 'familia' ? C.l[co] : C.ll[co]; ctx.lineWidth = h ? 1.8 : di ? 1.1 : .8; ctx.stroke();
+    const lz = k.split('|')[4], [co, h, on, di] = k.split('|').map(Number); ctx.beginPath(); l.forEach(dibujo);
+    ctx.globalAlpha = al * (on ? 1 : .25); ctx.strokeStyle = h ? C.ink : di || v !== 'familia' ? C.l[co] : C.ll[co]; ctx.lineWidth = h ? 1.8 : di ? 1.1 : .8;
+    if (lz === 'c') { ctx.lineWidth = Math.min(5, 1.8 * cam_.k ** .5); if (!h) ctx.strokeStyle = C.l[co]; } else if (lz === 'm') { ctx.setLineDash([2, 3.5]); if (!h) ctx.strokeStyle = C.l[co]; }
+    ctx.stroke(); ctx.setLineDash([]);
   }
   ctx.globalAlpha = 1;
 }
@@ -309,7 +328,7 @@ function rotulos(al, c) {
     for (const q of Object.values(cu).sort((a, b) => b.n - a.n)) { const t = q.l.replace(/ \(.*/, ''), x = (dx + s * q.g.x) * c.k + c.x, y = q.y + pet(c.k) + 13, w = ancho(t); if (x < -60 || x > W + 60 || y < 0 || y > H) continue; if (libre(x - w / 2 - 3, y - 11, w + 6, 15)) texto(t, x, y, C.ink); if (caja.length > (c.k > 3 ? 60 : movil ? 7 : 12)) break; }
     ctx.globalAlpha = 1; return;
   }
-  const cand = P.map((_, i) => i).filter(i => A[i] > .5 && (vivo(i) || i === sel) && X2[i] > -40 && X1[i] < W + 10 && Y1[i] > 30 && Y1[i] < H - (vista === 'tiempo' ? movil ? 98 : 78 : 20));
+  const cand = P.map((_, i) => i).filter(i => A[i] > .5 && (vivo(i) || i === sel) && X2[i] > -40 && X1[i] < W + 10 && Y1[i] > 30 && Y1[i] < H - (vista === 'tiempo' ? movil ? 98 : 78 : vista === 'familia' ? movil ? 108 : 66 : 20));
   const mucho = vista === 'tiempo' ? (H / N) * c.k > 3.2 : c.k > 1.7, pocos = grupo && cand.length < 70;
   cand.sort((a, b) => (b === sel) - (a === sel) || (vista === 'arbol' ? anc.get(a) - anc.get(b) : (P[a].m ?? 50 + prof[a]) - (P[b].m ?? 50 + prof[b])));
   for (const i of cand) {
@@ -324,11 +343,12 @@ function rotulos(al, c) {
       visLab.push([X1[i] - mx / 2 - 4, y00, mx + 8, y + 6 - y00, i]); caja.push([X1[i] - mx / 2 - 4, y00, mx + 8, y + 6 - y00]); continue;
     }
     ctx.font = `${pri || i === sel ? 600 : 500} ${pri ? 13 : 12}px ${fu}`;
-    const t = (pri && !movil && vista !== 'tiempo') ? nombre(i) : corto(i), w = ancho(t), izq = vista === 'familia' && X1[i] < X1[0] - 4; const g = L[i] / 2 + 6;
+    const t = (pri && !movil && vista !== 'tiempo') ? nombre(i) : corto(i), w = ancho(t), g = L[i] / 2 + 6; let izq = vista === 'familia' && X1[i] < X1[0] - 4;
+    const la = vista === 'familia' && (mucho || pocos || i === sel || (pri && !movil)) ? lazo(i) : ''; let wl = w; if (la) { const f0 = ctx.font; ctx.font = `11.5px ${fu}`; wl = Math.max(w, ancho(la)); ctx.font = f0; }
     let x = vista === 'tiempo' ? X2[i] + g : izq ? X1[i] - g - w : X1[i] + g, y = Y1[i] + 4; if (vista === 'familia' && i === 0) { x = X1[0] - w / 2; y = Y1[0] + 23; }
     if ((vista === 'tiempo' || pri) && x + w > W - 4 && X1[i] < W) x = W - w - 6; if (pri && x < 5 && X1[i] > 0) x = 5;
-    if ((vista === 'tiempo' && y > H - (movil ? 98 : 78)) || !libre(x - 2, y - 12, w + 4, 15)) { if (!pri) continue; let ok = false; for (const e of [16, -16, 32, -32]) if ((vista !== 'tiempo' || y + e < H - (movil ? 98 : 78)) && libre(x - 2, y - 12 + e, w + 4, 15)) { y += e; ok = true; break; } if (!ok) continue; }
-    ctx.textAlign = 'left'; texto(t, x, y, pri || i === sel ? C.ink : C.mut); visLab.push([x - 3, y - 13, w + 6, 18, i]);
+    if ((vista === 'tiempo' && y > H - (movil ? 98 : 78)) || !libre(izq ? x + w - wl - 2 : x - 2, y - 12, wl + 4, la ? 27 : 15)) { if (!pri) { const xo = izq ? X1[i] + g : X1[i] - g - w; if (!la || !libre(izq ? xo - 2 : xo + w - wl - 2, y - 12, wl + 4, 27)) continue; x = xo; izq = !izq; } else { let ok = false; for (const e of [16, -16, 32, -32]) if ((vista !== 'tiempo' || y + e < H - (movil ? 98 : 78)) && libre(x - 2, y - 12 + e, w + 4, la ? 27 : 15)) { y += e; ok = true; break; } if (!ok) continue; } }
+    ctx.textAlign = 'left'; texto(t, x, y, pri || i === sel || la ? C.ink : C.mut); if (la) { ctx.font = `11.5px ${fu}`; texto(la, izq ? x + w - ancho(la) : x, y + 13, C.mut); } visLab.push([x - 3, y - 13, w + 6, la ? 31 : 18, i]);
   }
   ctx.globalAlpha = 1;
 }
@@ -341,7 +361,7 @@ function rehaz(anima) {
   pide();
 }
 const PISTA = {
-  familia: () => 'Cada punto es una persona. Los grandes son antepasados directos de Xurxo. Pulsa uno, o acércate para ver los nombres.',
+  familia: () => '<span class="clave"><i class="kc"></i>pareja</span> <span class="clave"><i class="km"></i>hermanos</span> <span class="clave"><i class="kp"></i>padres e hijos</span><br>Los puntos grandes son antepasados directos de Xurxo. Acércate y pone quién es quién.',
   arbol: () => 'Pulsa un nombre o un punto para subir a esa persona.',
   tiempo: () => 'Cada raya es una vida. Si falta una fecha, va en su sitio aproximado.',
   lugares: () => `Cada pétalo es una persona. Faltan ${P.filter(p => !SIT[p.l]).length} sin lugar conocido.`, documentos: () => ''
@@ -350,7 +370,7 @@ function ve(v, sinHash) {
   if (!HACER[v] || v.length < 5) v = 'familia'; if (v === vista) return; const primera = !vista; vieja = vista; vista = v; document.body.dataset.v = v; paraAnios(); anio = HOY; vuelo = null; cam[v] = { k: 1, x: 0, y: 0 };
   document.querySelectorAll('#vistas a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('pie').hidden = v !== 'arbol'; $('docs').hidden = v !== 'documentos'; $('play').hidden = v !== 'lugares'; $('zonas').hidden = v !== 'lugares'; $('abajo').hidden = v === 'documentos'; $('zoom').hidden = v === 'documentos';
-  $('pista').textContent = PISTA[v](); $('tip').hidden = true; sobre = -1;
+  $('pista').innerHTML = PISTA[v](); $('tip').hidden = true; sobre = -1;
   if (v === 'arbol') pintaPie(); mide_(); rehaz(!primera); if (v === 'documentos') pintaDocs(); if (v === 'lugares') { $('anio').value = HOY; textoAnio(); }
   if (!sinHash && location.hash !== '#' + v) location.hash = v;
 }
@@ -468,7 +488,7 @@ function cerca(x, y, r) {
 }
 const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 function consejo(i, x, y) {
-  const t = $('tip'); if (i < 0) { t.hidden = true; return; } const p = P[i]; t.innerHTML = `<b>${esc(p.n)}</b>${esc([fechas(p), p.l].filter(Boolean).join(', '))}`; t.hidden = false;
+  const t = $('tip'); if (i < 0) { t.hidden = true; return; } const p = P[i]; t.innerHTML = `<b>${esc(p.n)}</b>${vista === 'familia' && lazo(i) ? esc(lazo(i)) + '<br>' : ''}${esc([fechas(p), p.l].filter(Boolean).join(', '))}`; t.hidden = false;
   t.style.left = Math.max(6, Math.min(W - t.offsetWidth - 6, x + 14)) + 'px'; t.style.top = (y + 20 + t.offsetHeight > H ? y - t.offsetHeight - 12 : y + 18) + 'px';
 }
 function eventos() {
