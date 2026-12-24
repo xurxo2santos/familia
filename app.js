@@ -9,19 +9,9 @@ const HOY = new Date().getFullYear(), A0 = 1560;
 const quieto = matchMedia('(prefers-reduced-motion:reduce)');
 const cv = $('c'), ctx = cv.getContext('2d'), escena = $('escena');
 
-// Documentos con imagen: archivo, título, resumen, explicación y personas que salen en él
-const IMAGENES = [
- ['casa-1753', 'La casa de Juan Capón, en Lago', '1753, Catastro de Ensenada', 'Un alto, un hórreo, 13 varas de frente y 7 de fondo. Se valoró en 15 reales de alquiler al año.', ['zc06']],
- ['firma-1753', 'Firma de Juan Díaz Capón', '1753, Catastro de Ensenada', 'Cierra su declaración de bienes: terneros, una cerda, lechones y cuarenta colmenas. Por esta firma se sabe que es el Juan Capón del vecindario.', ['zc06']],
- ['boda-1869', 'Boda de Antonio Lage y Ana Lage', '1869, San Cosme de Nullán', 'Certificado de la boda, del 20 de mayo de 1869. Nombra a los padres de los dos. Se guardó en un expediente de herencia de Barranquilla.', ['alo', 'all', 'mlg', 'mla', 'mjl']],
- ['bautismo-1878', 'Bautismo de Manuel Simões', '1878, Marinha Grande', 'Nació en Pilado el 1 de marzo de 1878. Al margen se anotaron después su boda, de 1908, y su muerte, de 1956.', ['ms78', 'msm', 'jo50']],
- ['nacimiento-1883', 'Nacimiento de Alvito Lage Becerra', '1883, Sarria', 'Nació el 8 de noviembre de 1883. Años después fue sargento de Infantería en Lugo.', ['alv']],
- ['bautismo-1890', 'Bautismo de Joaquim Simões', '1890, Marinha Grande', 'Nació en Pilado el 10 de septiembre de 1890. Con 20 años sacó pasaporte para Río de Janeiro.', ['js90', 'msm', 'jo50']],
- ['habana-1902', 'Poder de Francisco Souto Capón', '1902, Consulado de España en La Habana', 'Desde Cuba, encarga a su hermano Juan, de Abragán, que le cobre la pensión de una cruz del Mérito Militar.', ['fsc', 'j7']],
- ['firma-1902', 'Firma de Francisco Vila Somoza', '1902, La Habana', 'Firmó por Francisco Souto Capón, que no sabía. Era hermano de Ramona Vila.', ['vs5', 'fsc']],
- ['bautismo-1902', 'Bautismo de Jacintho Antonio', '1902, Marinha Grande', 'Las notas al margen cuentan el resto: se casó en A Baña (A Coruña) en 1941 y murió allí en 1969.', ['jt02']],
- ['poder-1918', 'Poder de Antonio Lage Girondo', '1918, notaría de Becerreá', 'Portada de la escritura del 27 de febrero de 1918. Reclamaba la herencia de su hijo Jesús, muerto en Colombia.', ['alo', 'jlg']]
-];
+// Documentos con imagen (documentos.json) e historias (historias.json): los escribe fuente/datos.py
+let IMAGENES = [], HIS = [];
+const TEMAS = { casa: 'Casas y tierras', boda: 'Bodas y bautismos', ido: 'Los que se fueron', guerra: 'Soldados', oficio: 'Oficios y pleitos' };
 
 let P = [], ix = {}, F = [], SIT = {}, MAPA = [], N = 0;
 let W = 0, H = 0, movil = false, DPR = 1;
@@ -131,7 +121,7 @@ const HACER = {
     return o;
   },
   tiempo() {
-    const o = nuevo(), x0 = 24, x1 = W - (movil ? 128 : 210), t0 = 50, t1 = H - (movil ? 104 : 88), e = (x1 - x0) / (HOY - A0);
+    const o = nuevo(), x0 = 24, x1 = W - (movil ? 128 : 210), t0 = 50, t1 = ejeY() - 26 - BANDA(), e = (x1 - x0) / (HOY - A0);
     for (let i = 0; i < N; i++) {
       const p = P[i], y = t0 + (filaT[i] + .5) * (t1 - t0) / N;
       o.x1[i] = x0 + (p.y - A0) * e; o.x2[i] = x0 + (fin(p) - A0) * e; o.y1[i] = o.y2[i] = y;
@@ -219,7 +209,7 @@ function cuadro(t) {
   dibuja(tt, c); if (sigue) pide();
 }
 const color = i => i === 0 ? C.ink : C.f[P[i].c ?? 4];
-const vivo = i => !grupo || grupo.has(i) || i === 0;
+const vivo = i => marca ? marca.has(i) : !grupo || grupo.has(i) || i === 0;
 function enlaces(v, al, c) {
   if (al <= .01 || v === 'lugares' || v === 'documentos') return;
   const [x1, y1, , , , a] = act, cam_ = c;
@@ -279,12 +269,12 @@ function traza(i, a, r) {
 const pasoAnios = () => { const px = HACER.ejeT(1700) - HACER.ejeT(1600); return [100, 50, 25].filter(q => px * q / 100 > 40).pop() || 100; };
 function eje(tt, c) {
   ctx.globalAlpha = Math.min(1, tt * 1.5); ctx.font = '12px "Instrument Sans",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 1;
-  const paso = pasoAnios(), y = H - (movil ? 82 : 62);
+  const paso = pasoAnios(), y = ejeY();
   for (let a = 1550; a <= HOY; a += paso) { const x = HACER.ejeT(a); if (x < 14 || x > W - 14) continue; ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y - 14); ctx.stroke(); }
   ctx.globalAlpha = 1;
 }
 function ejeAnios(tt) {
-  const y = H - (movil ? 82 : 62); ctx.globalAlpha = Math.min(1, tt * 1.5); ctx.fillStyle = C.bg; ctx.fillRect(0, y - 13, W, H); ctx.font = '12px "Instrument Sans",sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = C.mut;
+  const y = ejeY(); ctx.globalAlpha = Math.min(1, tt * 1.5); ctx.fillStyle = C.bg; ctx.fillRect(0, y - 20 - BANDA(), W, H); if (his >= 0) { const x = HACER.ejeT(HIS[his].a), [X1, Y1, X2] = act; ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, 34); ctx.lineTo(x, y - 14); ctx.stroke(); if (tt === 1) for (const i of marca) if (X1[i] <= x + 1 && X2[i] >= x - 1 && Y1[i] < y - 20 - BANDA()) { ctx.beginPath(); ctx.arc(x, Y1[i], 4.5, 0, 7); ctx.fillStyle = color(i); ctx.fill(); ctx.strokeStyle = C.bg; ctx.lineWidth = 1.5; ctx.stroke(); } ctx.fillStyle = C.ink; ctx.font = '600 13px "Instrument Sans",sans-serif'; ctx.textAlign = 'center'; ctx.fillText(HIS[his].a, x, 28); } ctx.font = '12px "Instrument Sans",sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = C.mut;
   const paso = pasoAnios(); for (let a = 1550; a <= HOY; a += paso) { const x = HACER.ejeT(a); if (x > 14 && x < W - 14) ctx.fillText(a, x, y + 3); }
   ctx.globalAlpha = 1;
 }
@@ -328,8 +318,8 @@ function rotulos(al, c) {
     for (const q of Object.values(cu).sort((a, b) => b.n - a.n)) { const t = q.l.replace(/ \(.*/, ''), x = (dx + s * q.g.x) * c.k + c.x, y = q.y + pet(c.k) + 13, w = ancho(t); if (x < -60 || x > W + 60 || y < 0 || y > H) continue; if (libre(x - w / 2 - 3, y - 11, w + 6, 15)) texto(t, x, y, C.ink); if (caja.length > (c.k > 3 ? 60 : movil ? 7 : 12)) break; }
     ctx.globalAlpha = 1; return;
   }
-  const cand = P.map((_, i) => i).filter(i => A[i] > .5 && (vivo(i) || i === sel) && X2[i] > -40 && X1[i] < W + 10 && Y1[i] > 30 && Y1[i] < H - (vista === 'tiempo' ? movil ? 98 : 78 : vista === 'familia' ? movil ? 108 : 66 : 20));
-  const mucho = vista === 'tiempo' ? (H / N) * c.k > 3.2 : c.k > 1.7, pocos = grupo && cand.length < 70;
+  const cand = P.map((_, i) => i).filter(i => A[i] > .5 && (vivo(i) || i === sel) && X2[i] > -40 && X1[i] < W + 10 && Y1[i] > 30 && Y1[i] < H - (vista === 'tiempo' ? H - ejeY() + 22 + BANDA() : vista === 'familia' ? movil ? 108 : 66 : 20));
+  const mucho = vista === 'tiempo' ? (H / N) * c.k > 3.2 : c.k > 1.7, pocos = (grupo || marca) && cand.length < 70;
   cand.sort((a, b) => (b === sel) - (a === sel) || (vista === 'arbol' ? anc.get(a) - anc.get(b) : (P[a].m ?? 50 + prof[a]) - (P[b].m ?? 50 + prof[b])));
   for (const i of cand) {
     const pri = vista === 'arbol' ? anc.get(i) <= 2 : primario(i); if (!pri && !mucho && !pocos && i !== sel) { if (vista === 'arbol' ? anc.size > 40 || anc.get(i) > 4 : true) continue; }
@@ -357,19 +347,20 @@ function rotulos(al, c) {
 function rehaz(anima) {
   M = HACER[vista](); if (vista === 'arbol') { padreArbol = new Map(); for (const a of anc.keys()) for (const q of P[a].pa || []) if (anc.get(ix[q]) === anc.get(a) + 1 && !padreArbol.has(ix[q])) padreArbol.set(ix[q], a); }
   if (vista === 'lugares') { kFlor = 0; reparteFlores(camara().k); ofx.set(dfx); ofy.set(dfy); petalos(M, camara().k); for (let i = 0; i < N; i++) M.al[i] = SIT[P[i].l] && P[i].y <= anio ? 1 : 0; }
+  if (vista === 'tiempo') pintaHitos();
   if (anima && !quieto.matches) { des = act.map(a => a.slice()); t0 = performance.now(); dura = 1250; } else dura = 0;
   pide();
 }
 const PISTA = {
   familia: () => '<span class="clave"><i class="kc"></i>pareja</span> <span class="clave"><i class="km"></i>hermanos</span> <span class="clave"><i class="kp"></i>padres e hijos</span><br>Los puntos grandes son antepasados directos de Xurxo. Acércate y pone quién es quién.',
   arbol: () => 'Pulsa un nombre o un punto para subir a esa persona.',
-  tiempo: () => 'Cada raya es una vida. Si falta una fecha, va en su sitio aproximado.',
+  tiempo: () => 'Cada raya es una vida y cada punto de abajo, una historia. Pulsa uno para leerla.',
   lugares: () => `Cada pétalo es una persona. Faltan ${P.filter(p => !SIT[p.l]).length} sin lugar conocido. Pulsa una ciudad para ver quién fue.`, documentos: () => ''
 };
 function ve(v, sinHash) {
   if (!HACER[v] || v.length < 5) v = 'familia'; if (v === vista) return; const primera = !vista; vieja = vista; vista = v; document.body.dataset.v = v; paraAnios(); anio = HOY; vuelo = null; cam[v] = { k: 1, x: 0, y: 0 };
   document.querySelectorAll('#vistas a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  $('pie').hidden = v !== 'arbol'; $('docs').hidden = v !== 'documentos'; $('play').hidden = v !== 'lugares'; $('zonas').hidden = v !== 'lugares'; $('abajo').hidden = v === 'documentos'; $('zoom').hidden = v === 'documentos';
+  $('pie').hidden = v !== 'arbol'; $('docs').hidden = v !== 'documentos'; $('play').hidden = v !== 'lugares'; $('zonas').hidden = v !== 'lugares'; $('hitos').hidden = $('bHist').hidden = v !== 'tiempo'; if (v !== 'tiempo' && (abierto === 'historia' || abierto === 'indice')) panel(''); $('abajo').hidden = v === 'documentos'; $('zoom').hidden = v === 'documentos';
   $('pista').innerHTML = PISTA[v](); $('tip').hidden = true; sobre = -1;
   if (v === 'arbol') pintaPie(); mide_(); rehaz(!primera); if (v === 'documentos') pintaDocs(); if (v === 'lugares') { $('anio').value = HOY; textoAnio(); }
   if (!sinHash && location.hash !== '#' + v) location.hash = v;
@@ -400,18 +391,20 @@ function sube(i) { foco = i; sel = -1; camino = null; if (vista !== 'arbol') { v
 /* ---------- panel ---------- */
 let abierto = '';
 function panel(t, html) {
-  const ya = !$('panel').hidden; abierto = t; ciudad = ''; $('panel').hidden = !t; document.body.classList.toggle('con', !!t); $('bGrupos').setAttribute('aria-expanded', t === 'grupos'); $('bBuscar').setAttribute('aria-expanded', t === 'buscar');
+  const ya = !$('panel').hidden, leia = his >= 0; abierto = t; his = -1; marca = null; document.body.classList.toggle('leyendo', t === 'historia'); $('bHist').setAttribute('aria-expanded', t === 'indice' || t === 'historia'); ciudad = ''; $('panel').hidden = !t; document.body.classList.toggle('con', !!t); $('bGrupos').setAttribute('aria-expanded', t === 'grupos'); $('bBuscar').setAttribute('aria-expanded', t === 'buscar');
   if (t) { $('pc').innerHTML = html; $('pc').scrollTop = 0; } else { sel = -1; camino = null; }
-  if (ya !== !!t && !movil) { mide_(); rehaz(true); } else pide();
+  if (ya !== !!t && !movil) { mide_(); rehaz(true); } else { if (leia && vista === 'tiempo') pintaHitos(); pide(); }
 }
 function ficha(i, centra) {
-  const p = P[i], im = IMAGENES.filter(q => q[4].includes(p.id)), fila = (t, l) => l && l.length ? `<h3>${t}</h3>` + l.map(k => { const q = P[ix[k]]; return `<button class="fila" data-f="${esc(k)}"><i style="background:var(--c${q.c ?? 4})"></i><span class="t">${esc(q.n)}</span><span class="n">${esc(anios(q))}</span></button>`; }).join('') : '';
-  const nac = p.b ? `<dt>Nació</dt><dd>${esc(p.b)}</dd>` : `<dt>Nació</dt><dd>Sin fecha</dd>`, mu = p.d ? `<dt>Murió</dt><dd>${p.d === '†' ? 'Fecha desconocida' : esc(p.d) + (p.e ? `, ${esc(p.e)}` : '')}</dd>` : '';
-  sel = i; camino = new Set(); for (let a = i; a > 0; a = P[a].T) camino.add(a);
+  const p = P[i], im = IMAGENES.filter(q => q.p.includes(p.id)), fila = (t, l) => l && l.length ? `<h3>${t}</h3>` + l.map(k => { const q = P[ix[k]]; return `<button class="fila" data-f="${esc(k)}"><i style="background:var(--c${q.c ?? 4})"></i><span class="t">${esc(q.n)}</span><span class="n">${esc(anios(q))}</span></button>`; }).join('') : '';
+  const papel = l => { const q = im.find(q => q.ac && (q.ac[p.id] || '').includes(l)); return q ? ` <button class="enl ver" data-im="${q.k}">Ver la partida</button>` : ''; };
+  const nac = p.b ? `<dt>Nació</dt><dd>${esc(p.b)}${papel('n')}</dd>` : `<dt>Nació</dt><dd>Sin fecha</dd>`, mu = p.d ? `<dt>Murió</dt><dd>${p.d === '†' ? 'Fecha desconocida' : esc(p.d) + (p.e ? `, ${esc(p.e)}` : '') + papel('m')}</dd>` : '';
+  const vida = HIS.map((h, k) => k).filter(k => HIS[k].p.includes(p.id)); sel = i; camino = new Set(); for (let a = i; a > 0; a = P[a].T) camino.add(a);
   panel('ficha', `<h2>${esc(p.n)}</h2>${p.r ? `<p class="m">${esc(p.r)}</p>` : i ? '' : '<p class="m">Aquí empieza el árbol</p>'}<div class="ac"><button class="enl" data-a="${esc(p.id)}">Ver su árbol</button>${SIT[p.l] ? `<button class="enl" data-g="${esc(p.id)}">Ver en el mapa</button>` : ''}</div>
   <dl>${nac}${mu}${p.l ? `<dt>Lugar</dt><dd>${esc(p.l)}</dd>` : ''}${p.w ? `<dt>Viaje</dt><dd><button class="enl" data-ci="${esc(p.w[0])}">${esc(p.w[0])}</button> <span class="m">(${esc(p.w[3])})</span></dd>` : ''}<dt>Documentos</dt><dd>${NIVELES[p.v]}</dd></dl>
   ${(p.h || []).map(t => `<p>${esc(t)}</p>`).join('')}
-  ${im.map(q => `<button class="mini" data-im="${q[0]}"><img src="img/${q[0]}-p.jpg" alt="" loading="lazy"><span>${esc(q[1])}</span></button>`).join('')}
+  ${vida.length ? `<h3>Historias</h3>${vida.map(filaH).join('')}` : ''}${im.length ? '<h3>Sus papeles</h3>' : ''}
+  ${im.map(q => `<button class="mini" data-im="${q.k}"><img src="img/${q.k}-p.jpg" alt="" loading="lazy"><span>${esc(q.t)}, ${esc(q.s.slice(0, 4))}</span></button>`).join('')}
   ${fila('Padres', p.pa)}${fila('Pareja', p.co)}${fila('Hijos', p.hi)}${fila('Hermanos', p.he)}${p.f ? `<h3>Fuentes</h3><ul class="fue">${p.f.map(k => `<li>${esc(F[k][0])}</li>`).join('')}</ul>` : ''}`);
   if (centra && vista === 'familia' && !directo(i)) { const c = camara(), k = Math.max(c.k, 2.6); vuela({ k, x: W / 2 - M.x1[i] * k, y: (movil ? H * .25 : H / 2) - M.y1[i] * k }); }
 }
@@ -450,13 +443,47 @@ function pintaBuscar() {
 let gente = [];
 function pintaDocs() {
   const cat = {}; F.forEach(([, c], k) => { if (!gente[k].length || (grupo && !gente[k].some(i => grupo.has(i)))) return; (cat[c] ??= []).push(k); });
-  const im = IMAGENES.filter(q => !grupo || q[4].some(k => grupo.has(ix[k]))), n = Object.values(cat).reduce((a, l) => a + l.length, 0);
-  $('docs').innerHTML = `<div class="niv" style="height:${HACER.altoD + 26}px"></div><div class="hoja">${im.length ? `<h2>Papeles con su nombre</h2><p class="m">Pulsa uno para verlo grande.</p><div class="gal">${im.map(q => `<button data-im="${q[0]}"><img src="img/${q[0]}-p.jpg" alt="" loading="lazy"><b>${esc(q[1])}<span>${esc(q[2])}</span></b></button>`).join('')}</div>` : ''}<h2 class="s">${n} fuentes, por tipo</h2><p class="m">Cada una dice a quién nombra.</p><div>${Object.entries(cat).sort((a, b) => b[1].length - a[1].length).map(([c, l]) => `<details data-cat="${esc(c)}"><summary>${esc(c)}<span>${l.length}</span></summary><div></div></details>`).join('')}</div></div>`;
+  const im = IMAGENES.filter(q => !q.g && (!grupo || q.p.some(k => grupo.has(ix[k])))), mar = grupo ? [] : IMAGENES.filter(q => q.g), gal = l => `<div class="gal">${l.map(q => `<button data-im="${q.k}"><img src="img/${q.k}-p.jpg" alt="" loading="lazy"><b>${esc(q.t)}<span>${esc(q.s)}</span></b></button>`).join('')}</div>`, n = Object.values(cat).reduce((a, l) => a + l.length, 0);
+  $('docs').innerHTML = `<div class="niv" style="height:${HACER.altoD + 26}px"></div><div class="hoja">${im.length ? `<h2>Papeles con su nombre</h2><p class="m">Pulsa uno para verlo grande, con lo que dice y de dónde sale.</p>${gal(im)}` : ''}${mar.length ? `<h2 class="s">Marei, 1971 a 1973</h2><p class="m">Fotos de la revista del Teleclub.</p>${gal(mar).replace('gal', 'gal fotos')}` : ''}<h2 class="s">${n} fuentes, por tipo</h2><p class="m">Cada una dice a quién nombra.</p><div>${Object.entries(cat).sort((a, b) => b[1].length - a[1].length).map(([c, l]) => `<details data-cat="${esc(c)}"><summary>${esc(c)}<span>${l.length}</span></summary><div></div></details>`).join('')}</div></div>`;
   $('docs').querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => { const z = d.lastElementChild; if (d.open && !z.innerHTML) z.innerHTML = cat[d.dataset.cat].map(k => `<div class="fu"><span>${esc(F[k][0])}</span><span>${gente[k].slice(0, 12).map(i => `<button data-f="${esc(P[i].id)}">${esc(P[i].n)}</button>`).join(' ')}${gente[k].length > 12 ? ` y ${gente[k].length - 12} más` : ''}</span></div>`).join(''); }));
 }
+let visto = [], entera = false;
 function visor(k) {
-  const q = IMAGENES.find(q => q[0] === k); $('vImg').className = ''; $('vImg').src = `img/${k}.jpg`; $('vImg').alt = q[1];
-  $('vTxt').innerHTML = `<h2>${esc(q[1])}</h2><p class="m">${esc(q[2])}</p><p>${esc(q[3])}</p><h3>Quién sale</h3>${q[4].map(i => `<button class="fila" data-f="${esc(i)}"><i style="background:var(--c${P[ix[i]].c ?? 4})"></i><span class="t">${esc(P[ix[i]].n)}</span></button>`).join('')}`; if (!$('visor').open) $('visor').showModal();
+  const q = IMAGENES.find(q => q.k === k), l = visto.includes(k) ? visto : (visto = IMAGENES.filter(z => !!z.g === !!q.g).map(z => z.k)), n = l.indexOf(k), parr = t => t.split('\n').map(x => `<p>${esc(x)}</p>`).join('');
+  entera = false; $('vImg').className = ''; $('vImg').src = `img/${k}.jpg`; $('vImg').alt = q.t; $('vImg').parentNode.scrollTop = 0;
+  $('vTxt').innerHTML = `<h2>${esc(q.t)}</h2><p class="m">${esc(q.s)}</p><p>${esc(q.x)}</p>${q.e ? '<p><button class="enl" id="vEnt">Ver la página entera</button></p>' : ''}
+  ${q.tc ? `<h3>En castellano</h3>${parr(q.tc)}` : ''}${q.tr ? `<h3>${{ pt: 'Lo que dice, en portugués', gl: 'Lo que dice', es: 'Lo que dice' }[q.le]}</h3><blockquote lang="${q.le}">${parr(q.tr)}</blockquote>` : ''}
+  ${q.p.length ? `<h3>Quién sale</h3>${q.p.map(i => `<button class="fila" data-f="${esc(i)}"><i style="background:var(--c${P[ix[i]].c ?? 4})"></i><span class="t">${esc(P[ix[i]].n)}</span><span class="n">${esc(anios(P[ix[i]]))}</span></button>`).join('')}` : ''}
+  <h3>De dónde sale</h3><p class="m">${esc(q.o)}</p>
+  ${l.length > 1 ? `<div class="pasa"><button data-im="${l[(n + l.length - 1) % l.length]}" data-paso="1">Anterior</button><span>${n + 1} de ${l.length}</span><button data-im="${l[(n + 1) % l.length]}" data-paso="1">Siguiente</button></div>` : ''}`;
+  if (q.e) $('vEnt').onclick = e => { entera = !entera; $('vImg').className = ''; $('vImg').src = `img/${k}${entera ? '-e' : ''}.jpg`; e.target.textContent = entera ? 'Ver solo esta partida' : 'Ver la página entera'; };
+  $('vTxt').scrollTop = 0; if (!$('visor').open) $('visor').showModal();
+}
+
+/* ---------- historias: puntos bajo el eje de Tiempo y panel para leerlas ---------- */
+let his = -1, tema = '', marca = null;
+const ejeY = () => H - (movil ? document.body.classList.contains('leyendo') ? 26 : 82 : 62), BANDA = () => movil ? 42 : 66;
+const deTema = () => HIS.map((_, k) => k).filter(k => !tema || HIS[k].c === tema);
+const filaH = k => `<button class="fila" data-h="${k}"><span class="an">${HIS[k].a}</span><span class="t">${esc(HIS[k].t)}</span></button>`;
+function pintaHitos() {
+  const z = $('hitos'), d = movil ? 9 : 11, R = Math.floor(BANDA() / (d + 2)), y0 = ejeY() - 16 - d, fil = Array.from({ length: R }, () => -99), l = deTema();
+  z.innerHTML = l.map(k => { const x = HACER.ejeT(HIS[k].a); let f = fil.findIndex(v => x - v >= d + 1.5); if (f < 0) f = fil.indexOf(Math.min(...fil)); fil[f] = x;
+    return `<button data-h="${k}" aria-label="${HIS[k].a}: ${esc(HIS[k].t)}" ${k === his ? 'aria-current="true"' : ''} style="left:${x.toFixed(1)}px;top:${y0 - f * (d + 2)}px;width:${d}px;height:${d}px;background:var(--c${P[ix[HIS[k].p[0]]].c ?? 4})"></button>`; }).join('');
+}
+function leeHistoria(k) {
+  if (vista !== 'tiempo') { if (abierto) panel(''); ve('tiempo'); }
+  if (tema && HIS[k].c !== tema) tema = ''; if (grupo) filtra(null);
+  const h = HIS[k], l = deTema(), n = l.indexOf(k), ims = (h.im || []).map(z => IMAGENES.find(q => q.k === z)), viaja = h.p.find(i => P[ix[i]].w);
+  panel('historia', `<div class="cab"><b class="ano">${h.a}</b><span class="m">${TEMAS[h.c]}</span></div><h2>${esc(h.t)}</h2>${ims.length ? `<div class="ims n${Math.min(ims.length, 2)}">${ims.map(q => `<button data-im="${q.k}"><img src="img/${q.k}-p.jpg" alt="${esc(q.t)}"></button>`).join('')}</div>` : ''}<p>${esc(h.x)}</p>${viaja && h.c === 'ido' ? `<p><button class="enl" data-ruta="${esc(viaja)}">Ver el viaje en el mapa</button></p>` : ''}
+  <h3>Quién sale</h3>${h.p.map(i => { const q = P[ix[i]]; return `<button class="fila" data-f="${esc(i)}"><i style="background:var(--c${q.c ?? 4})"></i><span class="t">${esc(q.n)}${q.r ? `<small>${esc(q.r)}</small>` : ''}</span><span class="n">${esc(anios(q))}</span></button>`; }).join('')}
+  <h3>De dónde sale</h3><ul class="fue">${h.f.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+  <div class="pasa"><button data-h="${l[(n + l.length - 1) % l.length]}">Anterior</button><button data-indice="1">${n + 1} de ${l.length}</button><button data-h="${l[(n + 1) % l.length]}">Siguiente</button></div>`);
+  his = k; marca = new Set(h.p.map(i => ix[i])); pintaHitos(); pide();
+}
+function indice() {
+  const l = deTema(), s = {}; l.forEach(k => (s[HIS[k].a / 100 | 0] ??= []).push(k));
+  panel('indice', `<h2>Historias</h2><p>Lo que cuentan los papeles, por orden.</p><div class="temas">${[['', 'Todas'], ...Object.entries(TEMAS)].map(([t, n]) => `<button data-tema="${t}" aria-pressed="${tema === t}">${n}</button>`).join('')}</div>${Object.entries(s).map(([a, v]) => `<h3>${{ 16: 'Siglo XVII', 17: 'Siglo XVIII', 18: 'Siglo XIX', 19: 'Siglo XX' }[a]}</h3>${v.map(filaH).join('')}`).join('')}`);
+  if (vista === 'tiempo') pintaHitos();
 }
 
 /* ---------- los años ---------- */
@@ -518,24 +545,24 @@ function eventos() {
   });
   // al tocar el lienzo se abre el panel justo debajo del dedo: el clic que manda después el móvil no debe pulsar lo que haya ahí
   let toque = -1e9; document.addEventListener('click', e => { if (performance.now() - toque < 400 && e.target !== cv) { e.stopPropagation(); e.preventDefault(); } toque = -1e9; }, true);
-  const suelta = e => { if (e.type === 'pointerup' && e.pointerType === 'touch') toque = performance.now(); const p = pos(e), un = dedos.size === 1; dedos.delete(e.pointerId); cv.classList.remove('mueve'); if (e.type === 'pointerup' && un && ini && ini.m <= 5) { const n = queCiudad(...p, e.pointerType === 'touch' ? 20 : 9); if (n) { consejo(-1); pintaCiudad(n); return; } const i = cerca(p[0], p[1], e.pointerType === 'touch' ? 20 : 9); consejo(-1); if (i >= 0) vista === 'arbol' ? sube(i) : ficha(i); else if (abierto === 'ficha' || abierto === 'ciudad') panel(''); } };
+  const suelta = e => { if (e.type === 'pointerup' && e.pointerType === 'touch') toque = performance.now(); const p = pos(e), un = dedos.size === 1; dedos.delete(e.pointerId); cv.classList.remove('mueve'); if (e.type === 'pointerup' && un && ini && ini.m <= 5) { const n = queCiudad(...p, e.pointerType === 'touch' ? 20 : 9); if (n) { consejo(-1); pintaCiudad(n); return; } const i = cerca(p[0], p[1], e.pointerType === 'touch' ? 20 : 9); consejo(-1); if (i >= 0) vista === 'arbol' ? sube(i) : ficha(i); else if (abierto === 'ficha' || abierto === 'ciudad' || abierto === 'historia') panel(''); } };
   cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta); cv.addEventListener('pointerleave', () => { if (sobre >= 0) { sobre = -1; pide(); } consejo(-1); });
   cv.addEventListener('wheel', e => { if (vista === 'documentos') { $('docs').scrollTop += e.deltaY; return; } e.preventDefault(); consejo(-1); acerca(Math.exp(-Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 30 : 1))) * (e.ctrlKey ? .01 : .0022)), ...pos(e)); }, { passive: false });
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (d.p) sube(ix[d.p]); else if (d.f) { if ($('visor').open) $('visor').close(); ficha(ix[d.f], !!d.c); } else if (d.a) { const i = ix[d.a]; panel(''); sube(i); } else if (d.im) visor(d.im); else if (d.ci) pintaCiudad(d.ci);
+    if (d.h !== undefined) leeHistoria(+d.h); else if (d.indice) indice(); else if (d.tema !== undefined) { tema = d.tema; indice(); } else if (d.ruta) { const p = P[ix[d.ruta]]; ve('lugares'); setTimeout(() => { encuadra([SIT[p.l] ? SIT[p.l].ll : [-7.43, 42.94], [p.w[1], p.w[2]]]); pintaCiudad(p.w[0]); }, quieto.matches ? 0 : 900); } else if (d.p) sube(ix[d.p]); else if (d.f) { if ($('visor').open) $('visor').close(); ficha(ix[d.f], !!d.c); } else if (d.a) { const i = ix[d.a]; panel(''); sube(i); } else if (d.im) { if (!d.paso) { const z = b.closest('.gal,.ims,#pc'); visto = z ? [...new Set([...z.querySelectorAll('[data-im]')].map(q => q.dataset.im))] : []; } visor(d.im); } else if (d.ci) pintaCiudad(d.ci);
     else if (d.g) { const i = ix[d.g]; if (grupo && !grupo.has(i)) filtra(null); ve('lugares'); if (movil) { const s = i; panel(''); sel = s; } const g = SIT[P[i].l].ll; setTimeout(() => encuadra([[g[0] - .09, g[1] - .05], [g[0] + .09, g[1] + .05]]), quieto.matches ? 0 : 900); }
     else if (d.gr !== undefined) { const [a, c] = d.gr.split(','); if (c) { const q = GR[a][1][c]; filtra(q[2], q[0]); } else filtra(null); if (movil) panel(''); }
     else if (d.z !== undefined) +d.z ? acerca(+d.z, W / 2, H / 2, true) : vuela({ k: 1, x: 0, y: 0 });
     else if (d.zn) { const z = { ini: 0, gal: [[-7.62, 42.77], [-7.05, 43.06]], por: [[-9.0, 39.7], [-8.4, 40.58]], ame: [[-84, 45], [8, -36]] }[d.zn]; z ? encuadra(z) : vuela({ k: 1, x: 0, y: 0 }, 1300); }
   });
   $('filtro').addEventListener('click', e => { if (e.target.closest('button')) filtra(null); });
-  $('cerrar').onclick = () => panel(''); $('bGrupos').onclick = () => abierto === 'grupos' ? panel('') : pintaGrupos(); $('bBuscar').onclick = () => abierto === 'buscar' ? panel('') : pintaBuscar();
+  $('cerrar').onclick = () => panel(''); $('bHist').onclick = () => abierto === 'indice' ? panel('') : indice(); $('hitos').addEventListener('pointerover', e => { const k = e.target.dataset.h; if (k === undefined || e.pointerType === 'touch') return; const r = e.target.getBoundingClientRect(), m = escena.getBoundingClientRect(); $('tip').innerHTML = `<b>${HIS[k].a}</b>${esc(HIS[k].t)}`; ponConsejo(r.left - m.left, r.top - m.top); }); $('hitos').addEventListener('pointerout', () => consejo(-1)); $('bGrupos').onclick = () => abierto === 'grupos' ? panel('') : pintaGrupos(); $('bBuscar').onclick = () => abierto === 'buscar' ? panel('') : pintaBuscar();
   $('titulo').onclick = () => { panel(''); filtra(null); foco = 0; if (vista === 'familia') vuela({ k: 1, x: 0, y: 0 }); else ve('familia'); };
   $('vCerrar').onclick = () => $('visor').close(); $('visor').addEventListener('click', e => { if (e.target === $('visor')) $('visor').close(); }); $('vImg').onclick = e => e.target.classList.toggle('g');
   $('bPlay').onclick = play; $('anio').oninput = e => { paraAnios(); ponAnio(+e.target.value); };
   addEventListener('hashchange', () => ve(location.hash.slice(1) || 'familia', true));
-  addEventListener('keydown', e => { if (e.key === 'Escape' && abierto && !$('visor').open) panel(''); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && abierto && !$('visor').open) panel(''); if (/^Arrow(Left|Right)$/.test(e.key) && !/INPUT/.test(e.target.tagName)) { const z = $('visor').open ? $('vTxt') : abierto === 'historia' ? $('pc') : null, q = z && z.querySelectorAll('.pasa button'); if (q && q.length) { e.preventDefault(); q[e.key === 'ArrowLeft' ? 0 : q.length - 1].click(); } } });
   const ro = new ResizeObserver(() => { const r = escena.getBoundingClientRect(); if (Math.abs(r.width - W) < 1 && Math.abs(r.height - H) < 1) return; mide_(); if (vista) { rehaz(false); if (vista === 'documentos') pintaDocs(); } }); ro.observe(escena);
   const mo = new MutationObserver(colores); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', colores);
 }
@@ -543,10 +570,10 @@ function eventos() {
 /* ---------- arranque ---------- */
 async function trae(f, a, b) { const r = await fetch(f); if (!r.ok) throw Error(f); const j = await r.json(); $('prog').value += b; return j; }
 (async () => {
-  let per, fu, lu, ma;
-  try { [per, fu, lu, ma] = await Promise.all([trae('personas.json', 0, 45), trae('fuentes.json', 0, 10), trae('lugares.json', 0, 5), trae('mapa.json', 0, 40)]); }
+  let per, fu, lu, ma, dc, hs;
+  try { [per, fu, lu, ma, dc, hs] = await Promise.all([trae('personas.json', 0, 45), trae('fuentes.json', 0, 10), trae('lugares.json', 0, 5), trae('mapa.json', 0, 30), trae('documentos.json', 0, 5), trae('historias.json', 0, 5)]); }
   catch (e) { $('cargando').innerHTML = '<p>No se han podido cargar los datos. Vuelve a abrir la página.</p>'; return; }
-  P = per; F = fu; N = P.length; P.forEach((p, i) => ix[p.id] = i);
+  P = per; F = fu; IMAGENES = dc; HIS = hs; N = P.length; P.forEach((p, i) => ix[p.id] = i);
   P.forEach(p => { p.T = p.t === undefined ? -1 : ix[p.t]; p.bus = plano(`${p.n} ${p.l || ''} ${p.b || ''} ${p.d || ''}`); });
   for (const [l, x, y, a] of lu) { const m = merc(x, y); SIT[l] = { x: m[0], y: m[1], ll: [x, y], a }; }
   gente = F.map(() => []); P.forEach((p, i) => (p.f || []).forEach(k => gente[k].push(i)));

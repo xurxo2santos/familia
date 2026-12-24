@@ -112,4 +112,31 @@ dialog[open]{display:grid;grid-template-columns:minmax(0,1fr) 330px}dialog::back
 @media(max-width:820px){.clave{margin:0 12px 0 0}}
 @media(min-width:1180px){#pista{max-width:none}}
 
+/* historias y documentos */
+#hitos button{position:absolute;transform:translateX(-50%);border-radius:50%}
+#hitos button::after{content:"";position:absolute;inset:-1px}
+#hitos button:hover,#hitos button[aria-current]{outline:2px solid var(--ink);outline-offset:1.5px;z-index:1}
+#bHist{position:absolute;left:28px;top:8px;height:36px;padding:0 16px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:500}
+.cab{display:flex;align-items:baseline;gap:12px;margin-right:44px}.ano{font-size:52px;line-height:1;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#pc .cab+h2{margin-top:12px;font-size:25px}
+.ims{display:grid;gap:8px;margin:14px 0}.ims.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ims img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top;border:1px solid var(--line)}.ims button:hover img{border-color:var(--ink)}
+.pasa{position:sticky;bottom:-40px;display:flex;justify-content:space-between;align-items:center;margin:24px -28px -40px;padding:0 28px;background:var(--bg);border-top:1px solid var(--line)}
+.pasa button{min-height:52px;font-weight:600}.pasa button:hover{text-decoration:underline;text-underline-offset:3px}.pasa span,.pasa [data-indice]{color:var(--mut);font-weight:400}
+.fila .an{flex:none;width:44px;color:var(--mut);font-variant-numeric:tabular-nums}
+.temas{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.temas button{min-height:36px;padding:0 13px;border:1px solid var(--line);border-radius:18px;font-size:14px}.temas button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ver{font-size:13px;margin-left:6px}
+.gal.fotos img{aspect-ratio:3/2;object-position:center}
+dialog[open]{grid-template-columns:minmax(0,1fr) 400px}
+#vTxt h3{font-size:14px;font-weight:600;margin:24px 0 6px}#vTxt p{margin:0 0 10px}
+#vTxt blockquote{margin:0;font-size:14.5px;line-height:1.55;color:var(--mut)}
+#vTxt .pasa{bottom:-24px;margin:24px -24px -24px;padding:0 24px}
+@media(max-width:820px){
+ dialog[open]{grid-template:minmax(0,1fr) minmax(0,1.15fr)/minmax(0,1fr)}#vTxt .pasa{bottom:-20px;margin:20px -18px -20px;padding:0 18px}
+ #bHist{left:16px}.ano{font-size:40px}.pasa{margin-inline:-18px;padding-inline:18px}
+ body.leyendo{grid-template-rows:auto minmax(0,1fr) auto}
+ body.leyendo #panel{position:relative;grid-area:3/1;height:56dvh;box-shadow:none}body.leyendo #abajo{display:none}
+ .ims img{aspect-ratio:16/9}.ims.n2 img{aspect-ratio:4/3}
+}
+
 .conClave>:not(form){display:none}#fClave{display:grid;gap:8px;width:min(320px,86vw)}#fClave label{font-weight:600}#fClave div{display:flex;gap:8px}#fClave input{flex:1;padding:10px 12px;font-size:16px;border:1px solid var(--mut);border-radius:6px;background:var(--bg)}#fClave button{padding:10px 16px;border-radius:6px;background:var(--ink);color:var(--bg)}#fClave p{margin:0;color:var(--mut);font-size:14px}
