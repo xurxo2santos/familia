@@ -298,12 +298,12 @@ function viajes(al, c) {
   const { s, dx, dy } = HACER.mapa, q = (x, y) => [(dx + s * x) * c.k + c.x, (dy + s * y) * c.k + c.y], vis = new Map();
   ctx.setLineDash([1, 4]); ctx.lineWidth = 1.3;
   P.forEach((p, i) => { if (!p.w || !vivo(i) || p.y > anio) return; const o = act, d = q(...merc(p.w[1], p.w[2])); if (!grupo && (d[0] < 0 || d[0] > W || d[1] < 40 || d[1] > H)) return;
-    const x = o[0][i], y = o[1][i], mx = (x + d[0]) / 2, my = Math.min(y, d[1]) - Math.abs(x - d[0]) * .16; ctx.globalAlpha = al * .85; ctx.strokeStyle = C.f[p.c ?? 4]; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(mx, my, d[0], d[1]); ctx.stroke(); vis.set(p.w[0], d); });
+    const x = o[0][i], y = o[1][i], mx = (x + d[0]) / 2, my = Math.min(y, d[1]) - Math.abs(x - d[0]) * .16; ctx.globalAlpha = al * (ciudad && ciudad !== p.w[0] ? .2 : .85); ctx.strokeStyle = C.f[p.c ?? 4]; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(mx, my, d[0], d[1]); ctx.stroke(); vis.set(p.w[0], d); });
   ctx.setLineDash([]); ctx.font = '500 12px "Instrument Sans",sans-serif'; ctx.textAlign = 'center';
-  destinos = []; for (const [n, d] of vis) { ctx.globalAlpha = al; ctx.fillStyle = C.bg; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(d[0], d[1], 3.5, 0, 7); ctx.fill(); ctx.stroke(); const w = ancho(n), y = [d[1] - 9, d[1] + 17].find(y => !destinos.some(b => d[0] - w / 2 < b[0] + b[2] && d[0] + w / 2 > b[0] && y - 12 < b[1] + b[3] && y + 3 > b[1])); if (y === undefined) continue; texto(n, d[0], y, C.ink); destinos.push([d[0] - w / 2 - 3, y - 12, w + 6, 16], [d[0] - 6, d[1] - 6, 12, 12]); }
+  destinos = []; ciudades = []; for (const [n, d] of vis) { const pulsa = { n, x: d[0], y: d[1] }; ciudades.push(pulsa); ctx.globalAlpha = al; ctx.fillStyle = C.bg; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(d[0], d[1], 3.5, 0, 7); ctx.fill(); ctx.stroke(); const w = ancho(n), y = [d[1] - 9, d[1] + 17].find(y => !destinos.some(b => d[0] - w / 2 < b[0] + b[2] && d[0] + w / 2 > b[0] && y - 12 < b[1] + b[3] && y + 3 > b[1])); if (y === undefined) continue; texto(n, d[0], y, C.ink); pulsa.r = [d[0] - w / 2 - 3, y - 13, w + 6, 19]; destinos.push([d[0] - w / 2 - 3, y - 12, w + 6, 16], [d[0] - 6, d[1] - 6, 12, 12]); }
   ctx.globalAlpha = 1;
 }
-let destinos = [];
+let destinos = [], ciudades = [], ciudad = '';
 const ZONAS = [['O Corgo', /Corgo\)|^O Corgo|Marei|Santalla|Corgo$|Chamoso/, 0], ['Becerreá', /Becerreá|As Nogais/, 1], ['Covão do Lobo y Vagos', /Lobo|Vagos/, 0], ['Mamarrosa', /Mamarrosa/, 1], ['Marinha Grande', /Marinha/, 0]];
 const mide = new Map();
 function ancho(t) { const k = ctx.font + t; let v = mide.get(k); if (v === undefined) mide.set(k, v = ctx.measureText(t).width); return v; }
@@ -364,7 +364,7 @@ const PISTA = {
   familia: () => '<span class="clave"><i class="kc"></i>pareja</span> <span class="clave"><i class="km"></i>hermanos</span> <span class="clave"><i class="kp"></i>padres e hijos</span><br>Los puntos grandes son antepasados directos de Xurxo. Acércate y pone quién es quién.',
   arbol: () => 'Pulsa un nombre o un punto para subir a esa persona.',
   tiempo: () => 'Cada raya es una vida. Si falta una fecha, va en su sitio aproximado.',
-  lugares: () => `Cada pétalo es una persona. Faltan ${P.filter(p => !SIT[p.l]).length} sin lugar conocido.`, documentos: () => ''
+  lugares: () => `Cada pétalo es una persona. Faltan ${P.filter(p => !SIT[p.l]).length} sin lugar conocido. Pulsa una ciudad para ver quién fue.`, documentos: () => ''
 };
 function ve(v, sinHash) {
   if (!HACER[v] || v.length < 5) v = 'familia'; if (v === vista) return; const primera = !vista; vieja = vista; vista = v; document.body.dataset.v = v; paraAnios(); anio = HOY; vuelo = null; cam[v] = { k: 1, x: 0, y: 0 };
@@ -400,7 +400,7 @@ function sube(i) { foco = i; sel = -1; camino = null; if (vista !== 'arbol') { v
 /* ---------- panel ---------- */
 let abierto = '';
 function panel(t, html) {
-  const ya = !$('panel').hidden; abierto = t; $('panel').hidden = !t; document.body.classList.toggle('con', !!t); $('bGrupos').setAttribute('aria-expanded', t === 'grupos'); $('bBuscar').setAttribute('aria-expanded', t === 'buscar');
+  const ya = !$('panel').hidden; abierto = t; ciudad = ''; $('panel').hidden = !t; document.body.classList.toggle('con', !!t); $('bGrupos').setAttribute('aria-expanded', t === 'grupos'); $('bBuscar').setAttribute('aria-expanded', t === 'buscar');
   if (t) { $('pc').innerHTML = html; $('pc').scrollTop = 0; } else { sel = -1; camino = null; }
   if (ya !== !!t && !movil) { mide_(); rehaz(true); } else pide();
 }
@@ -409,7 +409,7 @@ function ficha(i, centra) {
   const nac = p.b ? `<dt>Nació</dt><dd>${esc(p.b)}</dd>` : `<dt>Nació</dt><dd>Sin fecha</dd>`, mu = p.d ? `<dt>Murió</dt><dd>${p.d === '†' ? 'Fecha desconocida' : esc(p.d) + (p.e ? `, ${esc(p.e)}` : '')}</dd>` : '';
   sel = i; camino = new Set(); for (let a = i; a > 0; a = P[a].T) camino.add(a);
   panel('ficha', `<h2>${esc(p.n)}</h2>${p.r ? `<p class="m">${esc(p.r)}</p>` : i ? '' : '<p class="m">Aquí empieza el árbol</p>'}<div class="ac"><button class="enl" data-a="${esc(p.id)}">Ver su árbol</button>${SIT[p.l] ? `<button class="enl" data-g="${esc(p.id)}">Ver en el mapa</button>` : ''}</div>
-  <dl>${nac}${mu}${p.l ? `<dt>Lugar</dt><dd>${esc(p.l)}</dd>` : ''}${p.w ? `<dt>Viaje</dt><dd>${esc(p.w[0])} <span class="m">(${esc(p.w[3])})</span></dd>` : ''}<dt>Documentos</dt><dd>${NIVELES[p.v]}</dd></dl>
+  <dl>${nac}${mu}${p.l ? `<dt>Lugar</dt><dd>${esc(p.l)}</dd>` : ''}${p.w ? `<dt>Viaje</dt><dd><button class="enl" data-ci="${esc(p.w[0])}">${esc(p.w[0])}</button> <span class="m">(${esc(p.w[3])})</span></dd>` : ''}<dt>Documentos</dt><dd>${NIVELES[p.v]}</dd></dl>
   ${(p.h || []).map(t => `<p>${esc(t)}</p>`).join('')}
   ${im.map(q => `<button class="mini" data-im="${q[0]}"><img src="img/${q[0]}-p.jpg" alt="" loading="lazy"><span>${esc(q[1])}</span></button>`).join('')}
   ${fila('Padres', p.pa)}${fila('Pareja', p.co)}${fila('Hijos', p.hi)}${fila('Hermanos', p.he)}${p.f ? `<h3>Fuentes</h3><ul class="fue">${p.f.map(k => `<li>${esc(F[k][0])}</li>`).join('')}</ul>` : ''}`);
@@ -486,27 +486,44 @@ function cerca(x, y, r) {
   for (let i = 0; i < N; i++) { if (A[i] < .4 || !vivo(i)) continue; const vx = X2[i] - X1[i], vy = Y2[i] - Y1[i], q = vx * vx + vy * vy, t = q ? Math.max(0, Math.min(1, ((x - X1[i]) * vx + (y - Y1[i]) * vy) / q)) : 0, e = Math.hypot(x - X1[i] - vx * t, y - Y1[i] - vy * t) - L[i] / 2 - (directo(i) ? 1.5 : 0); if (e < d) { d = e; b = i; } }
   return b;
 }
+// destino de emigración que hay bajo el puntero: primero el punto más cercano, después el nombre
+function queCiudad(x, y, r) {
+  if (vista !== 'lugares') return ''; let b = '', d = r;
+  for (const c of ciudades) { const e = Math.hypot(x - c.x, y - c.y); if (e < d) { d = e; b = c.n; } }
+  if (d < 8) return b; const t = ciudades.find(({ r: q }) => q && x > q[0] && x < q[0] + q[2] && y > q[1] && y < q[1] + q[3]); return t ? t.n : b;
+}
+const viajeros = n => P.map((_, i) => i).filter(i => P[i].w && P[i].w[0] === n).sort((a, b) => P[a].y - P[b].y);
+function pintaCiudad(n) {
+  const l = viajeros(n), nota = p => [p.l && `Desde ${p.l}`, p.w[3] !== n && p.w[3][0].toUpperCase() + p.w[3].slice(1)].filter(Boolean).join('. ');
+  panel('ciudad', `<h2>Quién fue a ${esc(n)}</h2>` + l.map(i => { const p = P[i]; return `<button class="fila" data-f="${esc(p.id)}"><i style="background:var(--c${p.c ?? 4})"></i><span class="t">${esc(p.n)}<small>${esc(nota(p))}</small></span><span class="n">${esc(anios(p))}</span></button>`; }).join(''));
+  ciudad = n; pide();
+}
 const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 function consejo(i, x, y) {
-  const t = $('tip'); if (i < 0) { t.hidden = true; return; } const p = P[i]; t.innerHTML = `<b>${esc(p.n)}</b>${vista === 'familia' && lazo(i) ? esc(lazo(i)) + '<br>' : ''}${esc([fechas(p), p.l].filter(Boolean).join(', '))}`; t.hidden = false;
+  const t = $('tip'); if (i < 0) { t.hidden = true; return; } const p = P[i]; t.innerHTML = `<b>${esc(p.n)}</b>${vista === 'familia' && lazo(i) ? esc(lazo(i)) + '<br>' : ''}${esc([fechas(p), p.l].filter(Boolean).join(', '))}`; ponConsejo(x, y);
+}
+function ponConsejo(x, y) {
+  const t = $('tip'); t.hidden = false;
   t.style.left = Math.max(6, Math.min(W - t.offsetWidth - 6, x + 14)) + 'px'; t.style.top = (y + 20 + t.offsetHeight > H ? y - t.offsetHeight - 12 : y + 18) + 'px';
 }
 function eventos() {
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); dedos.set(e.pointerId, pos(e)); ini = { p: pos(e), m: 0, c: { ...camara() } }; vuelo = null; });
   cv.addEventListener('pointermove', e => {
     const p = pos(e);
-    if (!dedos.has(e.pointerId)) { const i = cerca(p[0], p[1], 9); if (i !== sobre) { sobre = i; cv.classList.toggle('sobre', i >= 0); pide(); } consejo(i, ...p); return; }
+    if (!dedos.has(e.pointerId)) { const n = queCiudad(...p, 9); if (n) { if (sobre >= 0) { sobre = -1; pide(); } cv.classList.add('sobre'); const t = $('tip'), q = viajeros(n).length; t.innerHTML = `<b>${esc(n)}</b>${q === 1 ? '1 persona' : `${q} personas`}`; ponConsejo(...p); return; } if (sobre < 0) cv.classList.remove('sobre'); const i = cerca(p[0], p[1], 9); if (i !== sobre) { sobre = i; cv.classList.toggle('sobre', i >= 0); pide(); } consejo(i, ...p); return; }
     if (vista === 'documentos') return; const a = dedos.get(e.pointerId), c = camara();
     if (dedos.size === 2) { const o = [...dedos].find(([k]) => k !== e.pointerId)[1], d0 = Math.hypot(a[0] - o[0], a[1] - o[1]), d1 = Math.hypot(p[0] - o[0], p[1] - o[1]); acerca(d1 / Math.max(d0, 1), (p[0] + o[0]) / 2, (p[1] + o[1]) / 2); ini.m = 99; }
     else { ini.m = Math.max(ini.m, Math.hypot(p[0] - ini.p[0], p[1] - ini.p[1])); if (ini.m > 5) { c.x += p[0] - a[0]; c.y += p[1] - a[1]; cv.classList.add('mueve'); consejo(-1); pide(); } }
     dedos.set(e.pointerId, p);
   });
-  const suelta = e => { const p = pos(e), un = dedos.size === 1; dedos.delete(e.pointerId); cv.classList.remove('mueve'); if (e.type === 'pointerup' && un && ini && ini.m <= 5) { const i = cerca(p[0], p[1], e.pointerType === 'touch' ? 20 : 9); consejo(-1); if (i >= 0) vista === 'arbol' ? sube(i) : ficha(i); else if (abierto === 'ficha') panel(''); } };
+  // al tocar el lienzo se abre el panel justo debajo del dedo: el clic que manda después el móvil no debe pulsar lo que haya ahí
+  let toque = -1e9; document.addEventListener('click', e => { if (performance.now() - toque < 400 && e.target !== cv) { e.stopPropagation(); e.preventDefault(); } toque = -1e9; }, true);
+  const suelta = e => { if (e.type === 'pointerup' && e.pointerType === 'touch') toque = performance.now(); const p = pos(e), un = dedos.size === 1; dedos.delete(e.pointerId); cv.classList.remove('mueve'); if (e.type === 'pointerup' && un && ini && ini.m <= 5) { const n = queCiudad(...p, e.pointerType === 'touch' ? 20 : 9); if (n) { consejo(-1); pintaCiudad(n); return; } const i = cerca(p[0], p[1], e.pointerType === 'touch' ? 20 : 9); consejo(-1); if (i >= 0) vista === 'arbol' ? sube(i) : ficha(i); else if (abierto === 'ficha' || abierto === 'ciudad') panel(''); } };
   cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta); cv.addEventListener('pointerleave', () => { if (sobre >= 0) { sobre = -1; pide(); } consejo(-1); });
   cv.addEventListener('wheel', e => { if (vista === 'documentos') { $('docs').scrollTop += e.deltaY; return; } e.preventDefault(); consejo(-1); acerca(Math.exp(-Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 30 : 1))) * (e.ctrlKey ? .01 : .0022)), ...pos(e)); }, { passive: false });
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (d.p) sube(ix[d.p]); else if (d.f) { if ($('visor').open) $('visor').close(); ficha(ix[d.f], !!d.c); } else if (d.a) { const i = ix[d.a]; panel(''); sube(i); } else if (d.im) visor(d.im);
+    if (d.p) sube(ix[d.p]); else if (d.f) { if ($('visor').open) $('visor').close(); ficha(ix[d.f], !!d.c); } else if (d.a) { const i = ix[d.a]; panel(''); sube(i); } else if (d.im) visor(d.im); else if (d.ci) pintaCiudad(d.ci);
     else if (d.g) { const i = ix[d.g]; if (grupo && !grupo.has(i)) filtra(null); ve('lugares'); if (movil) { const s = i; panel(''); sel = s; } const g = SIT[P[i].l].ll; setTimeout(() => encuadra([[g[0] - .09, g[1] - .05], [g[0] + .09, g[1] + .05]]), quieto.matches ? 0 : 900); }
     else if (d.gr !== undefined) { const [a, c] = d.gr.split(','); if (c) { const q = GR[a][1][c]; filtra(q[2], q[0]); } else filtra(null); if (movil) panel(''); }
     else if (d.z !== undefined) +d.z ? acerca(+d.z, W / 2, H / 2, true) : vuela({ k: 1, x: 0, y: 0 });
