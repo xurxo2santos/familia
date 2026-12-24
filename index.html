@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>La familia de Xurxo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Árbol de la familia: antepasados, años, lugares y documentos.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#111416" media="(prefers-color-scheme:dark)">
+<meta property="og:type" content="website"><meta property="og:title" content="La familia de Xurxo"><meta property="og:description" content="Árbol de la familia: antepasados, años, lugares y documentos."><meta property="og:image" content="https://xurxo2santos.github.io/familia/icons/previa.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Familia">
+<link rel="stylesheet" href="estilo.css">
+</head><body>
+<header>
+  <button id="titulo" title="Volver al principio">La familia de Xurxo dos Santos</button>
+  <nav aria-label="Apartados">
+    <div id="vistas">
+      <a href="#familia">Familia</a><a href="#arbol">Árbol</a><a href="#tiempo">Tiempo</a><a href="#lugares">Lugares</a><a href="#documentos">Documentos</a>
+    </div>
+    <div id="extras"><button id="bGrupos" aria-expanded="false">Grupos</button><button id="bBuscar" aria-expanded="false">Buscar</button><button id="bInstalar" hidden>Instalar</button></div>
+  </nav>
+</header>
+<main id="escena">
+  <canvas id="c" role="img" aria-label="Las personas de la familia. Para recorrerlas con el teclado, usa Buscar."></canvas>
+  <div id="cargando"><p>Cargando la familia</p><progress id="prog" max="100" value="0"></progress></div>
+  <div id="filtro" hidden></div>
+  <div id="pie" hidden></div>
+  <section id="docs" hidden aria-label="Documentos"></section>
+  <div id="play" hidden>
+    <button id="bPlay" aria-label="Reproducir los años"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pIcon" d="M8 5v14l11-7z"/></svg></button>
+    <div class="pt"><b id="pTit">Reproducir los años</b><span id="pSub"></span></div>
+    <div class="hist"><svg id="hist" preserveAspectRatio="none" aria-hidden="true"></svg><input id="anio" type="range" aria-label="Año"><div id="ejes" aria-hidden="true"></div></div>
+  </div>
+  <div id="zonas" hidden></div>
+  <div id="abajo"><div id="leyenda"></div><p id="pista"></p></div>
+  <div id="zoom"><button data-z="1.6" aria-label="Acercar">+</button><button data-z=".625" aria-label="Alejar">−</button><button data-z="0" aria-label="Ver todo">Ver todo</button></div>
+  <div id="tip" hidden></div>
+</main>
+<aside id="panel" hidden aria-label="Detalle"><button id="cerrar" aria-label="Cerrar">×</button><div id="pc"></div></aside>
+<dialog id="visor"><button id="vCerrar" aria-label="Cerrar">×</button><div class="im"><img id="vImg" alt=""></div><div id="vTxt"></div></dialog>
+<script src="app.js"></script><script src="extra.js"></script>
+</body></html>
